@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050a1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>MLBB Arena — Live Bracket</title>
+<style>
+:root{--bg:#050a1c;--panel:#0d1532;--line:#283a72;--wire:#34477f;--text:#f2ecdb;--muted:#97a3c6;--gold:#f2c14e;--gold2:#ffe39a;--golddk:#a8792a;--blue:#3d8bff;--red:#ff4d5e;--gap:clamp(22px,2.8vw,60px);--lw:2px}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% -15%,#1f3c9a70 0,transparent 55%),radial-gradient(ellipse at 100% 100%,#f2c14e12 0,transparent 45%),linear-gradient(180deg,#0a1434 0,#050a1c 65%);color:var(--text);font:15px/1.35 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+body.idle{cursor:none}
+.screen{height:100vh;display:grid;grid-template-rows:auto 1fr auto;gap:clamp(10px,2vh,26px);padding:clamp(14px,2.4vh,34px) clamp(16px,2.6vw,52px)}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;position:relative}
+header:after{content:"";position:absolute;left:0;right:0;bottom:calc(clamp(6px,1vh,14px)*-1);height:2px;background:linear-gradient(90deg,transparent,var(--gold),var(--gold2),var(--gold),transparent);opacity:.7}
+.brand{display:flex;align-items:center;gap:clamp(10px,1vw,18px)}
+.logo{width:clamp(40px,3.4vw,64px);aspect-ratio:1;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(150deg,var(--gold2),var(--gold) 45%,var(--golddk));display:grid;place-items:center;color:#1b1203;font-weight:1000;font-size:clamp(18px,1.6vw,30px);filter:drop-shadow(0 0 14px #f2c14e66)}
+.brand small{display:block;color:var(--gold);letter-spacing:.22em;font-weight:800;font-size:clamp(10px,.75vw,14px)}
+.brand h1{margin:2px 0 0;font-size:clamp(20px,2.3vw,46px);line-height:1.05;letter-spacing:.04em;background:linear-gradient(180deg,#fff7da 0,var(--gold) 60%,#b8862e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.pill{border:1px solid #3a4d8f;background:#0a1230aa;border-radius:99px;padding:6px 13px;color:#d6dcf0;font-size:clamp(11px,.85vw,16px);font-weight:700;white-space:nowrap}
+.pill.live{border-color:#ff4d5e88;color:#ffb3bb}.pill.live i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:7px;vertical-align:middle;animation:blink 1.2s infinite}
+.pill.gold{border-color:#c9a24a88;color:var(--gold2)}
+.controls{display:flex;gap:8px;transition:opacity .35s}body.idle .controls{opacity:0;pointer-events:none}
+.btn{border:1px solid #3a4d8f;border-radius:8px;padding:8px 13px;background:linear-gradient(180deg,#1c2b62,#111a42);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--gold);color:var(--gold2)}.btn.primary{background:linear-gradient(180deg,var(--gold2),var(--gold) 50%,var(--golddk));border:0;color:#1b1203}
+.board{display:grid;grid-template-rows:auto 1fr;gap:clamp(8px,1.6vh,20px);min-height:0}
+.labels,.bracket{display:grid;grid-template-columns:.9fr 1fr 1fr 1fr .85fr;column-gap:var(--gap)}
+.labels div{text-align:center;color:var(--gold);font-weight:800;letter-spacing:.2em;font-size:clamp(11px,.95vw,18px);padding:6px 0;border:1px solid #c9a24a44;border-radius:6px;background:linear-gradient(180deg,#16245a,#0d1532)}
+.bracket{min-height:0}
+.col{display:flex;flex-direction:column;min-height:0}
+.pair{flex:1;display:flex;flex-direction:column;position:relative;min-height:0}
+.cell{flex:1;display:flex;align-items:center;position:relative;min-height:0}
+.pair:after{content:"";position:absolute;top:25%;bottom:25%;right:calc(var(--gap)/-2);width:calc(var(--gap)/2);border:var(--lw) solid var(--wire);border-left:0;border-radius:0 10px 10px 0}
+.pair:before{content:"";position:absolute;top:50%;right:calc(var(--gap)*-1);width:calc(var(--gap)/2);border-top:var(--lw) solid var(--wire)}
+.pair.done:after,.pair.done:before{border-color:var(--golddk)}
+.gf .cell:after{content:"";position:absolute;top:50%;right:calc(var(--gap)*-1);width:var(--gap);border-top:var(--lw) solid var(--wire)}
+.gf.done .cell:after{border-color:var(--gold)}
+.match{width:100%;background:linear-gradient(180deg,#101b44,#0a1230);border:1px solid #26386c;border-radius:12px;padding:clamp(7px,1.1vh,16px) clamp(8px,.8vw,16px);position:relative;z-index:1;transition:border-color .3s,box-shadow .3s}
+.match.live{border-color:#3d8bffaa;box-shadow:0 0 22px #3d8bff33}
+.match.final{border:2px solid var(--gold);background:linear-gradient(145deg,#33270c,#0a1230 70%);box-shadow:0 0 30px #f2c14e30}
+.mhead{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:clamp(9px,.68vw,13px);letter-spacing:.12em;font-weight:700;margin-bottom:clamp(3px,.6vh,8px)}
+.mhead .tag{color:#7fb2ff}.mhead .tag.ok{color:var(--gold)}.mhead .tag.lv{color:#ff9aa6}
+.slot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:clamp(5px,.95vh,13px) clamp(8px,.75vw,14px);border-radius:7px;background:#131e48;margin:clamp(2px,.45vh,6px) 0;font-size:clamp(12px,1.05vw,23px);font-weight:800;transition:background .3s,opacity .3s}
+.slot .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot .sc{min-width:2.2ch;text-align:center;font-weight:900;font-variant-numeric:tabular-nums;padding:1px 6px;border-radius:5px;background:#060b22;color:var(--muted)}
+.slot.win{background:linear-gradient(90deg,#4a3810,#1d1a2c);color:var(--gold2);outline:1px solid var(--golddk)}.slot.win .sc{color:#1b1203;background:var(--gold)}
+.slot.lose{opacity:.42}.slot.lose .nm{text-decoration:line-through;text-decoration-color:#ff4d5e88}
+.slot.tbd .nm{color:var(--muted);font-weight:600;font-style:italic}
+.ch{display:flex;align-items:center;height:100%}
+.champ{width:100%;text-align:center;border:2px solid #c9a24a66;border-radius:18px;padding:clamp(14px,3vh,44px) 12px;background:radial-gradient(circle at 50% 0,#f2c14e2e,transparent 65%),linear-gradient(180deg,#16245a,#0a1230);position:relative;z-index:1}
+.champ .trophy{font-size:clamp(36px,4.4vw,92px);line-height:1;filter:grayscale(1) opacity(.45)}
+.champ small{display:block;color:var(--gold);letter-spacing:.24em;font-weight:800;font-size:clamp(10px,.8vw,15px);margin-top:clamp(8px,1.4vh,18px)}
+.champ .name{font-size:clamp(18px,2vw,42px);font-weight:900;line-height:1.15;margin-top:6px;overflow-wrap:anywhere;color:var(--muted)}
+.champ .runner{margin-top:clamp(10px,2vh,26px);padding-top:clamp(8px,1.4vh,16px);border-top:1px solid #283a72;color:var(--muted);font-size:clamp(11px,.85vw,16px)}.champ .runner b{display:block;color:#d3dbee;font-size:1.15em;margin-top:2px}
+.champ.won{border-color:var(--gold);animation:glow 2.2s ease-in-out infinite alternate}.champ.won .trophy{filter:drop-shadow(0 0 18px #f2c14e99)}
+.champ.won .name{background:linear-gradient(180deg,#fff7da,var(--gold) 60%,#b8862e);-webkit-background-clip:text;background-clip:text;color:transparent}
+footer{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:clamp(10px,.78vw,14px);letter-spacing:.06em}
+@keyframes blink{50%{opacity:.25}}
+@keyframes glow{from{box-shadow:0 0 18px #f2c14e33}to{box-shadow:0 0 46px #f2c14e77}}
+@media(max-width:900px){body{overflow:auto}.screen{height:auto;min-height:100vh}header{flex-direction:column;align-items:flex-start}.right{justify-content:flex-start}.board{overflow-x:auto;padding-bottom:8px}.labels,.bracket{min-width:1100px}.bracket{height:620px}}
+@media print{body{background:#050a1c;-webkit-print-color-adjust:exact;print-color-adjust:exact}.controls{display:none}}
+.feed:after{content:"";position:absolute;top:50%;right:calc(var(--gap)*-1);width:var(--gap);border-top:var(--lw) solid var(--wire)}.feed.done:after{border-color:var(--golddk)}
+.bye{width:100%;text-align:center;color:#4f5f8f;font-size:clamp(9px,.7vw,13px);letter-spacing:.12em;font-weight:700;border:1px dashed #26386c;border-radius:12px;padding:clamp(10px,2vh,24px) 6px}
+.sd{color:var(--muted);font-size:.7em;font-weight:900;margin-right:.5em}
+.mhead .rd{color:var(--muted)}
+
+</style>
+</head>
+<body>
+<div class="screen">
+  <header>
+    <div class="brand"><div class="logo">M</div><div><small>MOBILE LEGENDS ARENA • LIVE BRACKET</small><h1>GLORY ARENA</h1></div></div>
+    <div class="right">
+      <span class="pill live"><i></i>LIVE</span>
+      <span class="pill gold" id="progress">00 / 09 MATCH</span>
+      <div class="controls">
+        <a class="btn" href="index.html">← Dashboard</a>
+        <button class="btn primary" id="fsBtn">⛶ Layar penuh</button>
+      </div>
+    </div>
+  </header>
+  <main class="board">
+    <div class="labels"><div>PLAY-IN</div><div>QUARTER FINAL</div><div>SEMI FINAL</div><div>GRAND FINAL</div><div>CHAMPION</div></div>
+    <div class="bracket" id="bracket"></div>
+  </main>
+  <footer><span>SINGLE ELIMINATION • 10 TEAMS • KALAH = GUGUR</span><span id="updated">—</span></footer>
+</div>
+<script>
+const KEY="mlbbArenaKO10";
+const TOTAL=9,GF=8;
+// Sumber tiap slot: angka = index tim (seed-1), "mN" = pemenang match N
+const SRC=[[7,8],[6,9],[0,"m0"],[3,4],[1,"m1"],[2,5],["m2","m3"],["m4","m5"],["m6","m7"]];
+const ROUND=["PLAY-IN","PLAY-IN","QUARTER FINAL","QUARTER FINAL","QUARTER FINAL","QUARTER FINAL","SEMI FINAL","SEMI FINAL","GRAND FINAL"];
+const defaults={teams:["Team Alpha","Team Bravo","Team Charlie","Team Delta","Team Echo","Team Foxtrot","Team Galaxy","Team Hunter","Team Inferno","Team Jaguar"],scores:Array.from({length:TOTAL},()=>["",""])};
+let state=load();
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.teams?.length===10&&x.scores?.length===TOTAL)return x}catch(e){}return structuredClone(defaults)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+const num=v=>v===""||v==null?null:Number(v);
+function winner(m){const[a,b]=state.scores[m].map(num);if(a===null||b===null||a===b)return null;return a>b?0:1}
+function teams(m){return SRC[m].map(x=>typeof x==="number"?state.teams[x]:wName(+x.slice(1)))}
+function wName(m){const w=winner(m);return w===null?null:teams(m)[w]}
+function lName(m){const w=winner(m);return w===null?null:teams(m)[1-w]}
+function ph(m,s){const x=SRC[m][s];return typeof x==="number"?state.teams[x]:"Pemenang Match "+(+x.slice(1)+1)}
+function seedOf(m,s){const x=SRC[m][s];return typeof x==="number"?x+1:null}
+function isDone(m){return winner(m)!==null&&teams(m).every(t=>t!==null)}
+function isLive(m){const s=state.scores[m];return!isDone(m)&&(s[0]!==""||s[1]!=="")}
+function countDone(){let n=0;for(let m=0;m<TOTAL;m++)if(isDone(m))n++;return n}
+function countLive(){let n=0;for(let m=0;m<TOTAL;m++)if(isLive(m))n++;return n}
+function champion(){return isDone(GF)?[wName(GF),lName(GF)]:[null,null]}
+
+let lastRaw=null;
+function matchHTML(m){
+  const t=teams(m),w=winner(m),sc=state.scores[m],done=isDone(m),live=isLive(m);
+  const tag=done?'<span class="tag ok">✓ SELESAI</span>':live?'<span class="tag lv">● BERLANGSUNG</span>':'<span class="tag">BELUM MAIN</span>';
+  const slot=i=>{const tbd=t[i]===null,name=tbd?ph(m,i):t[i],sd=seedOf(m,i);const cls=tbd?"tbd":(!done?"":(w===i?"win":"lose"));return `<div class="slot ${cls}"><span class="nm">${sd?`<span class="sd">#${sd}</span>`:""}${esc(name)}</span><span class="sc">${sc[i]===""?"–":esc(sc[i])}</span></div>`};
+  return `<div class="match ${m===GF?"final":""} ${live?"live":""}"><div class="mhead"><span>MATCH ${String(m+1).padStart(2,"0")}</span>${tag}</div>${slot(0)}${slot(1)}</div>`}
+const cell=(m,cls="")=>`<div class="cell ${cls} ${m!==null&&isDone(m)&&cls?"done":""}">${m===null?'<div class="bye">BYE</div>':matchHTML(m)}</div>`;
+const pair=(a,b)=>`<div class="pair ${isDone(a)&&isDone(b)?"done":""}">${cell(a)}${cell(b)}</div>`;
+function render(){
+  const[champ,runner]=champion();
+  document.getElementById("bracket").innerHTML=
+    `<div class="col">${cell(0,"feed")}${cell(null)}${cell(1,"feed")}${cell(null)}</div>`+
+    `<div class="col">${pair(2,3)}${pair(4,5)}</div>`+
+    `<div class="col">${pair(6,7)}</div>`+
+    `<div class="col gf ${champ?"done":""}">${cell(8)}</div>`+
+    `<div class="col"><div class="ch"><div class="champ ${champ?"won":""}"><div class="trophy">🏆</div><small>JUARA TURNAMEN</small><div class="name">${champ?esc(champ):"Menunggu Grand Final"}</div>${runner?`<div class="runner">Runner-up<b>${esc(runner)}</b></div>`:""}</div></div></div>`;
+  document.getElementById("progress").textContent=String(countDone()).padStart(2,"0")+" / 09 MATCH";
+  document.getElementById("updated").textContent="Diperbarui "+new Date().toLocaleTimeString("id-ID");
+}
+function refresh(){const raw=localStorage.getItem(KEY);if(raw===lastRaw)return;lastRaw=raw;state=load();render()}
+window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)refresh()});
+setInterval(refresh,2000);refresh();
+const fsBtn=document.getElementById("fsBtn");
+function toggleFs(){if(!document.fullscreenElement){(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)?.call(document.documentElement)}else{document.exitFullscreen?.()}}
+fsBtn.onclick=toggleFs;
+if(!(document.fullscreenEnabled||document.webkitFullscreenEnabled))fsBtn.style.display="none";
+document.addEventListener("fullscreenchange",()=>{fsBtn.textContent=document.fullscreenElement?"✕ Keluar layar penuh":"⛶ Layar penuh"});
+document.addEventListener("keydown",e=>{if(e.key==="f"||e.key==="F")toggleFs()});
+let idleT;function wake(){document.body.classList.remove("idle");clearTimeout(idleT);idleT=setTimeout(()=>document.body.classList.add("idle"),3000)}
+["mousemove","touchstart","keydown"].forEach(ev=>document.addEventListener(ev,wake,{passive:true}));wake();
+</script>
+</body>
+</html>
